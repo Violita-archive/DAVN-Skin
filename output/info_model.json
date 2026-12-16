@@ -1,0 +1,107 @@
+{
+  "model": "SVM (linear)",
+  "fitur": "teks_final",
+  "pakai_produk": false,
+  "parameter": {
+    "clf__C": "0.1",
+    "clf__class_weight": "balanced",
+    "vec__ngram_range": "(1, 2)"
+  },
+  "label": [
+    "Combination",
+    "Oily",
+    "Dry",
+    "Normal"
+  ],
+  "jumlah_data_bersih": 10296,
+  "jumlah_latih": 8236,
+  "jumlah_uji": 2060,
+  "f1_macro_cv_teks": 0.3597,
+  "f1_macro_cv_teks_produk": 0.3663,
+  "accuracy": 0.415,
+  "f1_macro": 0.3601,
+  "f1_micro": 0.415,
+  "f1_macro_baseline": 0.1555,
+  "f1_macro_split_per_produk": 0.3464,
+  "f1_macro_hybrid": 0.3679,
+  "kuis_sesuai_wash_and_wait": 0.55,
+  "report": {
+    "Combination": {
+      "precision": 0.4935185185185185,
+      "recall": 0.5731182795698925,
+      "f1-score": 0.5303482587064676,
+      "support": 930.0
+    },
+    "Oily": {
+      "precision": 0.3697478991596639,
+      "recall": 0.2814498933901919,
+      "f1-score": 0.3196125907990315,
+      "support": 469.0
+    },
+    "Dry": {
+      "precision": 0.3079710144927536,
+      "recall": 0.2552552552552553,
+      "f1-score": 0.2791461412151067,
+      "support": 333.0
+    },
+    "Normal": {
+      "precision": 0.3025936599423631,
+      "recall": 0.3201219512195122,
+      "f1-score": 0.3111111111111111,
+      "support": 328.0
+    },
+    "accuracy": 0.41504854368932037,
+    "macro avg": {
+      "precision": 0.3684577730283248,
+      "recall": 0.35748634485871295,
+      "f1-score": 0.3600545254579292,
+      "support": 2060.0
+    },
+    "weighted avg": {
+      "precision": 0.40494614330839157,
+      "recall": 0.41504854368932037,
+      "f1-score": 0.40685548308292996,
+      "support": 2060.0
+    }
+  },
+  "versi": {
+    "scikit-learn": "1.9.1",
+    "imbalanced-learn": "0.14.2",
+    "joblib": "1.6.0",
+    "numpy": "2.4.6",
+    "pandas": "2.2.3"
+  },
+  "f1_macro_menyebut_kulit": 0.4098,
+  "f1_macro_tidak_menyebut": 0.2888,
+  "persen_ulasan_menyebut": 0.5272,
+  "f1_macro_oily_vs_dry": 0.6214,
+  "aturan_orang_pertama_cocok": 0.5527,
+  "s7_p_value": 0.277,
+  "uji_t": [
+    {
+      "Pembanding": "SVM (linear) vs Bayes classifier (Nearest Centroid)",
+      "Selisih rata-rata F1": 0.0173,
+      "t biasa": 3.8992,
+      "p biasa": 0.0036,
+      "t terkoreksi": 2.6836,
+      "p terkoreksi": 0.0251,
+      "Kesimpulan (\u03b1 = 0,05)": "Signifikan (tolak H0)"
+    },
+    {
+      "Pembanding": "SVM (linear) vs Multinomial NB",
+      "Selisih rata-rata F1": 0.0406,
+      "t biasa": 6.3308,
+      "p biasa": 0.0001,
+      "t terkoreksi": 4.3572,
+      "p terkoreksi": 0.0018,
+      "Kesimpulan (\u03b1 = 0,05)": "Signifikan (tolak H0)"
+    }
+  ],
+  "batas_ragu": 0.03,
+  "ragu_jumlah": 766,
+  "ragu_akurasi": 0.3499,
+  "yakin_akurasi": 0.4536,
+  "template_teks": 18,
+  "template_ulasan": 102,
+  "jumlah_produk": 48
+}

@@ -1,0 +1,7 @@
+Tahap,Jumlah data,Terbuang
+Data mentah,11200,0
+Buang ulasan tanpa label jenis kulit,10540,660
+Buang ulasan template/spam (teks sama muncul >= 3x),10438,102
+Buang duplikat dengan label bertentangan,10352,86
+Buang duplikat (disisakan satu),10299,53
+Buang ulasan < 5 kata,10297,2
