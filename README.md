@@ -15,7 +15,6 @@ Aplikasi: https://davn-skin.streamlit.app
 
 Dosen pengampu: Dr. Dra. Kartika Fithriasari, M.Si; Dini Adni Navastra, S.Kom, M.Sc.; Nurul Fajrin Ariyani, S.Kom., M.Sc.
 
-Nama DAVN berasal dari inisial anggota kelompok.
 
 ## Deskripsi proyek
 Pemilihan produk skincare bergantung pada jenis kulit, sehingga calon pembeli sering mencari ulasan dari pengguna dengan jenis kulit serupa. Female Daily mencantumkan jenis kulit penulis pada profil, tetapi informasi ini umumnya tidak tersedia pada platform lain seperti e-commerce dan media sosial. Proyek ini mengklasifikasikan jenis kulit penulis ulasan (Combination, Oily, Dry, Normal) berdasarkan teks ulasan produk skincare di Female Daily.
