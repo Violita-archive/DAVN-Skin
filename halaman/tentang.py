@@ -99,8 +99,8 @@ with tab1:
 
 # Kamus kulit
 with tab2:
-    st.html('<div style="font-weight:600;font-size:20px">Setiap jenis kulit punya "bahasanya" sendiri</div>'
-            '<div class="kecil" style="margin-bottom:12px">Kata dan frasa dengan bobot terbesar di model untuk tiap jenis kulit.</div>')
+    st.html('<div style="font-weight:600;font-size:20px">Kata Khas Tiap Jenis Kulit</div>'
+            '<div class="kecil" style="margin-bottom:12px">Kata dan frasa dengan bobot terbesar pada model untuk setiap jenis kulit.</div>')
     kata = inti.muat_csv("kata_khas_kelas.csv")
     kol = st.columns(4)
     for c, k in zip(kol, ["Oily", "Dry", "Combination", "Normal"]):
@@ -115,19 +115,19 @@ with tab2:
     if inti.gambar(f"wordcloud_{pilih}.png"):
         a.image(inti.gambar(f"wordcloud_{pilih}.png"), caption=f"Word cloud ulasan pengguna berkulit {pilih}")
     persen = inti.angka(100 * INFO.get("aturan_orang_pertama_cocok", 0.55), 0)
-    b.html(f'<div class="kotak-gelap"><div style="font-weight:600;font-size:15px;margin-bottom:6px">"Kulitku kering" belum tentu berarti Dry</div>'
-           f'Dari pengulas yang menulis kulitnya sendiri dengan kalimat seperti "kulitku kering", hanya <b>{persen}%</b> yang jenis kulit '
-           'di profilnya sama dengan yang mereka tulis. Banyak pengguna berprofil Combination menulis kulitnya kering. '
-           'Karena itu model membaca seluruh cerita, bukan satu kata.</div>'
-           f'<div class="kotak-gelap"><div style="font-weight:600;font-size:15px;margin-bottom:6px">Kenapa kuis tidak dibaca model?</div>'
-           f'Saat jawaban kuis dirangkai jadi kalimat lalu dibaca model, hasilnya hanya sesuai panduan <i>wash-and-wait</i> pada '
-           f'<b>{inti.angka(100 * INFO.get("kuis_sesuai_wash_and_wait", 0.55), 0)}%</b> kombinasi. Model belajar cara pengguna '
-           '<i>menulis</i>, bukan definisi dermatologi. Jadi kuis dihitung dengan aturan, dan cerita dibaca model.</div>')
+    b.html(f'<div class="kotak-gelap"><div style="font-weight:600;font-size:15px;margin-bottom:6px">Kesesuaian Kalimat dengan Profil</div>'
+           f'Pada ulasan yang memuat kalimat seperti "kulitku kering", hanya <b>{persen}%</b> yang sesuai dengan jenis kulit '
+           'pada profil penulis. Banyak pengguna berprofil Combination menyebut kulitnya kering, sehingga klasifikasi '
+           'dilakukan berdasarkan seluruh isi ulasan.</div>'
+           f'<div class="kotak-gelap"><div style="font-weight:600;font-size:15px;margin-bottom:6px">Perhitungan Hasil Kuis</div>'
+           f'Jawaban kuis yang dirangkai menjadi kalimat hanya sesuai dengan acuan <i>wash-and-wait</i> pada '
+           f'<b>{inti.angka(100 * INFO.get("kuis_sesuai_wash_and_wait", 0.55), 0)}%</b> kombinasi ketika diklasifikasikan oleh model. '
+           'Oleh karena itu, hasil kuis dihitung dengan skor aturan, sedangkan cerita pengguna diklasifikasikan oleh model.</div>')
 
 # Alur pengolahan data
 with tab3:
-    st.html(f'<div style="font-weight:600;font-size:20px">Dari {inti.angka(11200, 0)} ulasan sampai satu model</div>'
-            f'<div class="kecil" style="margin-bottom:12px">Data di-scraping sendiri dari {INFO.get("jumlah_produk", 48)} produk populer '
+    st.html(f'<div style="font-weight:600;font-size:20px">Alur Pengolahan Data</div>'
+            f'<div class="kecil" style="margin-bottom:12px">{inti.angka(11200, 0)} ulasan diambil melalui scraping dari {INFO.get("jumlah_produk", 48)} produk populer '
             'di reviews.femaledaily.com, 12 Desember 2026.</div>')
     tc = inti.muat_csv("tabel_cleaning.csv")
     kiri, kanan = st.columns([1.1, 1], gap="large")

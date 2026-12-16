@@ -1,7 +1,4 @@
-"""
-Fungsi text preprocessing untuk klasifikasi jenis kulit (Female Daily).
-Dipakai di notebook dan di aplikasi Streamlit agar prosesnya identik.
-"""
+"""Fungsi text preprocessing yang digunakan pada notebook dan aplikasi Streamlit."""
 import csv
 import os
 import re
@@ -9,13 +6,13 @@ import re
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 from Sastrawi.StopWordRemover.StopWordRemoverFactory import StopWordRemoverFactory
 
-# Lokasi kamus: satu folder dengan file ini (aman dipanggil dari folder mana pun, termasuk Streamlit)
+# Kamus berada pada folder yang sama dengan file ini
 KAMUS_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kamus_normalisasi.csv")
 
-# --- Kata negasi: TIDAK dibuang sebagai stopword ---
+# Kata negasi tidak dihapus sebagai stopword
 NEGASI = {"tidak", "bukan", "belum", "kurang", "jangan", "tanpa"}
 
-# --- Normalisasi manual (menimpa kamus umum) ---
+# Normalisasi manual (menggantikan kamus umum)
 KAMUS_MANUAL = {
     # negasi
     "ga": "tidak", "gak": "tidak", "gk": "tidak", "nggak": "tidak", "ngga": "tidak",
@@ -29,7 +26,7 @@ KAMUS_MANUAL = {
     "tp": "tapi", "tpi": "tapi", "kalo": "kalau", "klo": "kalau", "sm": "sama",
     "bikin": "buat", "skrg": "sekarang", "msh": "masih", "lg": "lagi", "aja": "saja",
     "muka": "wajah", "mukaku": "wajah", "kulitku": "kulit", "wajahku": "wajah",
-    # istilah skincare / jenis kulit
+    # istilah skincare dan jenis kulit
     "oily": "berminyak", "minyakan": "berminyak", "dry": "kering",
     "combi": "kombinasi", "kombi": "kombinasi", "combination": "kombinasi",
     "sensi": "sensitif", "sensitive": "sensitif", "acne": "jerawat", "jerawatan": "berjerawat",
@@ -39,7 +36,7 @@ KAMUS_MANUAL = {
     "ss": "sunscreen", "sunblock": "sunscreen", "fw": "facewash",
 }
 
-# --- Stopword tambahan (partikel/kata pengisi) ---
+# Stopword tambahan
 STOPWORD_TAMBAHAN = {
     "nya", "sih", "deh", "dong", "kok", "loh", "lho", "ya", "yaa", "nih", "tuh", "kak",
     "aku", "saya", "gue", "gw", "ku", "mu", "aja", "saja", "gitu", "gini", "banget", "bener",
@@ -53,7 +50,7 @@ _stem_cache = {}
 
 
 def muat_kamus(path=KAMUS_DEFAULT):
-    """Muat kamus umum (CSV slang,formal) lalu timpa dengan kamus manual."""
+    """Kamus umum dimuat, kemudian digantikan oleh kamus manual apabila terdapat entri yang sama."""
     global _kamus
     kamus = {}
     if os.path.exists(path):
@@ -72,10 +69,10 @@ def case_folding(teks):
 def cleaning(teks):
     teks = re.sub(r"http\S+|www\.\S+", " ", teks)       # URL
     teks = re.sub(r"[@#]\w+", " ", teks)                  # mention / hashtag
-    teks = re.sub(r"\bmake\s*-?\s*up\b", "makeup", teks)  # "make up" -> satu kata (bukan "pakai up")
+    teks = re.sub(r"\bmake\s*-?\s*up\b", "makeup", teks)  # "make up" digabung menjadi satu kata
     teks = re.sub(r"\d+", " ", teks)                      # angka
-    teks = re.sub(r"[^a-z\s]", " ", teks)                 # emoji & tanda baca
-    teks = re.sub(r"([a-z])\1{2,}", r"\1", teks)          # huruf berulang: bangettt -> banget
+    teks = re.sub(r"[^a-z\s]", " ", teks)                 # emoji dan tanda baca
+    teks = re.sub(r"([a-z])\1{2,}", r"\1", teks)          # huruf berulang dipendekkan
     return re.sub(r"\s+", " ", teks).strip()
 
 
@@ -89,7 +86,7 @@ def normalisasi(tokens):
     hasil = []
     for t in tokens:
         for w in _kamus.get(t, t).split():
-            # putaran kedua: seragamkan hasil kamus umum (mis. "enggak" -> "tidak")
+            # Hasil kamus umum diseragamkan kembali
             hasil.append(KAMUS_MANUAL.get(w, w))
     return hasil
 
@@ -108,7 +105,7 @@ def stemming(tokens):
 
 
 def preprocess(teks, normal=True, stopword=True, stem=True, kembalikan_token=False):
-    """Pipeline lengkap. Parameter normal/stopword/stem dipakai untuk skenario S3."""
+    """Seluruh tahapan preprocessing; parameter normal, stopword, dan stem digunakan pada skenario S3."""
     tokens = tokenizing(cleaning(case_folding(teks)))
     if normal:
         tokens = normalisasi(tokens)

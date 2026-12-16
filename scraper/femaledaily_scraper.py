@@ -2,20 +2,13 @@
 Scraper ulasan Female Daily (reviews.femaledaily.com)
 Final Project Text Mining - Klasifikasi Jenis Kulit Berdasarkan Ulasan
 
-Cara kerja:
-  Halaman Female Daily dibuat dengan Next.js. Semua data halaman (daftar produk,
-  ulasan, jenis kulit penulis) sudah tersimpan dalam bentuk JSON di variabel
-  __NEXT_DATA__ di dalam HTML. Jadi kita cukup:
-    1. Ambil HTML halaman (requests)
-    2. Potong bagian __NEXT_DATA__ lalu baca sebagai JSON
-  Tidak perlu Selenium dan tidak perlu menebak class CSS.
+Data halaman (daftar produk, ulasan, dan jenis kulit penulis) dibaca dari JSON
+__NEXT_DATA__ pada HTML setiap halaman.
 
-Alur:
-  kategori (facial wash, toner, ...) -> daftar produk (beberapa halaman)
-  -> tiap produk -> semua halaman ulasan -> simpan ke CSV
+Alur: kategori -> daftar produk -> halaman ulasan tiap produk -> CSV
 
-Install:  pip install requests pandas
-Jalankan: python femaledaily_scraper.py
+Instalasi: pip install requests pandas
+Eksekusi : python femaledaily_scraper.py
 """
 
 import csv
@@ -28,16 +21,11 @@ from datetime import datetime
 
 import requests
 
-# ============================================================
-# 1. PENGATURAN — SESUAIKAN DI SINI
-# ============================================================
+# 1. Pengaturan
 
 BASE = "https://reviews.femaledaily.com"
 
-# URL halaman daftar produk tiap kategori, TANPA parameter page.
-# Facial wash sudah pasti benar (terlihat di breadcrumb halaman yang kamu kirim).
-# Yang lain: buka kategorinya di website, salin bagian URL sebelum tanda "?"
-# lalu tempel di sini.
+# URL halaman daftar produk tiap kategori tanpa parameter page
 CATEGORIES = {
     "facewash":    "/products/cleanser/facial-wash",
     "toner":       "/products/cleanser/toner",
@@ -46,14 +34,14 @@ CATEGORIES = {
     "sunscreen":   "/products/moisturizer/sun-protection-1",
 }
 
-TARGET_PER_CATEGORY = 1600   # berhenti di kategori ini kalau ulasan sudah sebanyak ini
-MAX_PRODUCT_PAGES = 15       # halaman daftar produk per kategori yang diambil
-MAX_REVIEW_PAGES = 20        # batas halaman ulasan per produk (biar tidak 1 produk saja)
-MIN_REVIEWS_PER_PRODUCT = 5  # lewati produk dengan ulasan terlalu sedikit
-DELAY = (1.5, 3.0)           # jeda acak antar-request (detik) -> sopan ke server
+TARGET_PER_CATEGORY = 1600   # target ulasan per kategori
+MAX_PRODUCT_PAGES = 15       # batas halaman daftar produk per kategori
+MAX_REVIEW_PAGES = 20        # batas halaman ulasan per produk
+MIN_REVIEWS_PER_PRODUCT = 5  # batas minimal ulasan per produk
+DELAY = (1.5, 3.0)           # jeda acak antarpermintaan (detik)
 
 OUTPUT_CSV = "femaledaily_reviews_raw.csv"
-LOG_DONE = "produk_selesai.txt"   # supaya bisa lanjut (resume) kalau terputus
+LOG_DONE = "produk_selesai.txt"   # catatan produk yang telah selesai (resume)
 
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -62,7 +50,7 @@ HEADERS = {
     "Accept-Language": "id-ID,id;q=0.9,en;q=0.8",
 }
 
-# Kolom yang disimpan. Username sengaja TIDAK disimpan (privasi).
+# Kolom yang disimpan; username tidak disimpan
 FIELDS = [
     "review_id", "kategori", "brand", "produk", "product_slug",
     "tanggal", "rating", "recommended", "lama_pemakaian",
@@ -74,19 +62,17 @@ session = requests.Session()
 session.headers.update(HEADERS)
 
 
-# ============================================================
-# 2. FUNGSI BANTU
-# ============================================================
+# 2. Fungsi bantu
 
 NEXT_DATA_RE = re.compile(r"__NEXT_DATA__\s*=\s*(\{.*?\})\s*\n\s*module\s*=", re.S)
 
 
 def extract_next_data(html: str) -> dict:
-    """Ambil JSON __NEXT_DATA__ dari HTML halaman."""
+    """JSON __NEXT_DATA__ diambil dari HTML halaman."""
     m = NEXT_DATA_RE.search(html)
     if m:
         return json.loads(m.group(1))
-    # Cadangan: versi Next.js yang lebih baru memakai <script id="__NEXT_DATA__">
+    # Cadangan untuk tag <script id="__NEXT_DATA__">
     m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if m:
         return json.loads(m.group(1))
@@ -94,7 +80,7 @@ def extract_next_data(html: str) -> dict:
 
 
 def find_key(obj, key):
-    """Cari key di mana pun di dalam JSON (struktur tiap halaman bisa beda)."""
+    """Key dicari pada seluruh struktur JSON."""
     if isinstance(obj, dict):
         if key in obj:
             return obj[key]
@@ -111,7 +97,7 @@ def find_key(obj, key):
 
 
 def get_state(url: str, params: dict, retries: int = 3) -> dict:
-    """Request halaman lalu kembalikan seluruh __NEXT_DATA__-nya."""
+    """Halaman diminta dan __NEXT_DATA__ dikembalikan."""
     for attempt in range(1, retries + 1):
         try:
             r = session.get(url, params=params, timeout=30)
@@ -125,17 +111,17 @@ def get_state(url: str, params: dict, retries: int = 3) -> dict:
 
 
 def review_count(p: dict):
-    """Jumlah ulasan produk. Nama field-nya beda-beda antar versi halaman."""
+    """Jumlah ulasan produk dari beberapa kemungkinan nama field."""
     rating = p.get("rating") if isinstance(p.get("rating"), dict) else {}
     for v in (p.get("total_review"), rating.get("total"), p.get("total_reviews"),
               p.get("review_count"), p.get("rating_total")):
         if isinstance(v, (int, float)):
             return v
-    return None  # tidak diketahui -> produk tetap diambil
+    return None  # produk tetap diambil apabila jumlah tidak diketahui
 
 
 def find_review_list(obj):
-    """Cari list ulasan (list berisi dict yang punya 'text' dan 'user')."""
+    """List ulasan dicari berdasarkan dict yang memuat 'text' dan 'user'."""
     if isinstance(obj, list):
         if obj and all(isinstance(x, dict) and "text" in x and "user" in x for x in obj):
             return obj
@@ -155,18 +141,15 @@ def sleep():
     time.sleep(random.uniform(*DELAY))
 
 
-# ============================================================
-# 3. AMBIL DAFTAR PRODUK PER KATEGORI
-# ============================================================
+# 3. Daftar produk per kategori
 
 def get_products(category_path: str):
-    """Kembalikan list produk: dict(brand_slug, slug, path, name, brand, total)."""
+    """Daftar produk dikembalikan sebagai list dict."""
     products = []
     url = BASE + category_path
     for page in range(1, MAX_PRODUCT_PAGES + 1):
         state = get_state(url, {"brand": "", "order": "popular", "page": page})
-        # Halaman kategori versi baru: pageProps.initialProducts
-        # Versi lama: initialState.storeProducts
+        # pageProps.initialProducts atau initialState.storeProducts
         store = find_key(state, "initialProducts") or find_key(state, "storeProducts") or {}
         items = store.get("data") or []
         if not items:
@@ -183,8 +166,7 @@ def get_products(category_path: str):
             products.append({
                 "path": f"{category_path}/{brand_slug}/{p['slug']}",
                 "slug": p["slug"],
-                # Versi baru: nama produk ada di p["product"]["name"],
-                # sedangkan p["name"] berisi nama varian/shade
+                # Nama produk berada pada p["product"]["name"]
                 "name": " ".join(x for x in [
                     ((p.get("product") or {}).get("name") if isinstance(p.get("product"), dict) else ""),
                     p.get("name", "")] if x).strip(),
@@ -196,9 +178,7 @@ def get_products(category_path: str):
     return products
 
 
-# ============================================================
-# 4. AMBIL SEMUA ULASAN SATU PRODUK
-# ============================================================
+# 4. Ulasan satu produk
 
 def get_reviews(product: dict, kategori: str):
     rows = []
@@ -242,16 +222,14 @@ def get_reviews(product: dict, kategori: str):
         total_page = pag.get("total_page") if isinstance(pag, dict) else None
         if total_page is not None and page >= total_page:
             break
-        if total_page is None and len(data) < 10:   # halaman terakhir (perkiraan)
+        if total_page is None and len(data) < 10:   # perkiraan halaman terakhir
             break
         page += 1
         sleep()
     return rows
 
 
-# ============================================================
-# 5. PROGRAM UTAMA
-# ============================================================
+# 5. Program utama
 
 def main():
     start = datetime.now()
@@ -266,7 +244,7 @@ def main():
     if new_file:
         writer.writeheader()
 
-    # Hitung ulasan yang sudah tersimpan per kategori (untuk resume)
+    # Jumlah ulasan tersimpan per kategori dihitung untuk resume
     per_cat = {}
     if not new_file:
         with open(OUTPUT_CSV, encoding="utf-8") as f:
