@@ -1,8 +1,4 @@
-"""
-Fungsi bersama untuk aplikasi DAVN Skin:
-memuat model & data, prediksi, penjelasan kata, skor kuis, rekomendasi produk, dan potongan HTML.
-Semua angka berasal dari file yang disimpan notebook (folder output/).
-"""
+"""Fungsi bersama aplikasi DAVN Skin. Seluruh angka diambil dari folder output/ hasil notebook."""
 import html
 import json
 import os
@@ -18,16 +14,16 @@ import preprocessing as pp
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, "output")
 LABELS = ["Combination", "Oily", "Dry", "Normal"]
-WARNA = {"Combination": "#EC3B93", "Oily": "#F2A33A", "Dry": "#4A90D9", "Normal": "#3BB08F"}
-WARNA_TEKS = {"Combination": "#F26AAE", "Oily": "#F5B04F", "Dry": "#7DB4EC", "Normal": "#5ACCA6"}
-IKON = {"Combination": "🌗", "Oily": "✨", "Dry": "💧", "Normal": "🌸"}
+WARNA = {"Combination": "#C8638C", "Oily": "#C9975A", "Dry": "#6E93B8", "Normal": "#5F9E86"}
+WARNA_TEKS = {"Combination": "#E0A3BB", "Oily": "#DDB27E", "Dry": "#9DB8D4", "Normal": "#8DC2AC"}
+IKON = {"Combination": "", "Oily": "", "Dry": "", "Normal": ""}
 NAMA_KATEGORI = {"facewash": "Facial Wash", "toner": "Toner", "serum": "Serum & Essence",
                  "moisturizer": "Moisturizer", "sunscreen": "Sunscreen"}
-MIN_ULASAN = 15          # produk baru dinilai per jenis kulit kalau ada minimal 15 ulasan
-BATAS_DISUKAI = 90.0     # ✓ kalau >= 90% merekomendasikan, ⚠ kalau di bawahnya
+MIN_ULASAN = 15          # Batas minimal ulasan per jenis kulit
+BATAS_DISUKAI = 90.0     # Batas persentase rekomendasi
 
 
-# ------------------------------------------------------------------ memuat
+# Pemuatan model dan data
 @st.cache_resource(show_spinner="Menyiapkan model klasifikasi…")
 def muat_model():
     pp.muat_kamus()
@@ -51,9 +47,9 @@ def gambar(nama):
     return path if os.path.exists(path) else None
 
 
-# ------------------------------------------------------------------ prediksi
+# Prediksi
 def siapkan(teks_list):
-    """Preprocessing yang sama persis dengan data latih; dukung model teks saja atau teks + produk."""
+    """Teks diproses dengan tahapan yang sama seperti data latih."""
     model = muat_model()
     bersih = [pp.preprocess(t) for t in teks_list]
     if muat_info().get("pakai_produk"):
@@ -68,7 +64,7 @@ def skor_relatif(decision):
 
 
 def prediksi_teks(teks):
-    """Kembalikan dict: skor per kelas, dua teratas, apakah ragu, teks bersih, dan bobot kata."""
+    """Skor tiap kelas, dua kelas teratas, status ragu, dan bobot kata dihitung untuk satu teks."""
     model = muat_model()
     X, bersih = siapkan([teks])
     skor = skor_relatif(model.decision_function(X))[0]
@@ -104,7 +100,7 @@ def _bagian_model():
 
 
 def bobot_kata(teks_bersih, kelas):
-    """Sumbangan tiap token hasil preprocessing ke skor kelas (TF-IDF x bobot SVM). Bigram dibagi dua."""
+    """Kontribusi tiap token dihitung dari nilai TF-IDF dikali bobot SVM."""
     vec, clf, _ = _bagian_model()
     if not hasattr(clf, "coef_") or not teks_bersih:
         return {}
@@ -112,7 +108,7 @@ def bobot_kata(teks_bersih, kelas):
     nama = vec.get_feature_names_out()
     k = list(clf.classes_).index(kelas)
     koef = clf.coef_[k]
-    if koef.shape[0] != len(nama):          # model teks + produk: bobot teks ada di bagian depan
+    if koef.shape[0] != len(nama):          # Bobot teks terletak di bagian awal
         koef = koef[: len(nama)]
     bobot = {}
     for j, v in zip(x.col, x.data):
@@ -124,7 +120,7 @@ def bobot_kata(teks_bersih, kelas):
 
 
 def sorot_teks(teks, bobot):
-    """Teks asli dengan kata yang mendorong ke kelas teratas disorot (gelap = pengaruh besar)."""
+    """Kata yang berpengaruh terhadap kelas teratas diberi sorotan."""
     positif = {k: v for k, v in bobot.items() if v > 0}
     if not positif:
         return html.escape(teks)
@@ -146,7 +142,7 @@ def sorot_teks(teks, bobot):
     return "".join(hasil)
 
 
-# ------------------------------------------------------------------ aturan "kulitku ..." (analisis 8.6)
+# Aturan "kulitku ..." (analisis 8.6)
 SUBJEK = r"(?:kulitku|kulit\s+(?:aku|saya|gue|gw|ku)|mukaku|wajahku|muka\s+(?:aku|saya)|skin\s*type\s*(?:aku|ku|saya)|aku\s+(?:yang\s+|yg\s+)?(?:punya\s+)?kulit)"
 JENIS = {"Oily": r"(?:oily|berminyak|minyakan)", "Dry": r"(?:kering|dry)",
          "Combination": r"(?:kombinasi|combination|combi)", "Normal": r"normal"}
@@ -158,7 +154,7 @@ def aturan_orang_pertama(teks):
     return cocok[0] if len(cocok) == 1 else None
 
 
-# ------------------------------------------------------------------ kuis (skor wash-and-wait)
+# Kuis (skor wash-and-wait)
 Q1 = {"Terasa kering dan tertarik": "Dry", "Terasa nyaman, tidak kering maupun berminyak": "Normal",
       "Area dahi dan hidung berminyak, pipi normal": "Combination", "Hampir seluruh wajah berminyak": "Oily"}
 Q2 = {"Hampir seluruh wajah terlihat berminyak": "Oily", "Hanya area T-zone (dahi, hidung, dan dagu)": "Combination",
@@ -181,8 +177,8 @@ def skor_kuis(j1, j2, j3):
     return poin, juara, ("Kemerahan atau terasa perih" in (j3 or []))
 
 
-# ------------------------------------------------------------------ produk
-# Nama tampilan cadangan, dipakai hanya kalau nama dari scraping (og:title) belum tersedia.
+# Produk
+# Nama cadangan digunakan apabila nama hasil scraping tidak tersedia.
 NAMA_CADANGAN = {
     "creamy-wash": "Creamy Wash", "gentle-skin-cleanser-5": "Gentle Skin Cleanser",
     "essentials-foaming-facial-wash": "Essentials Foaming Facial Wash", "good-morning-gel-cleanser": "Good Morning Gel Cleanser",
@@ -222,7 +218,7 @@ def nama_rapi(slug):
 
 @st.cache_data(show_spinner=False)
 def tabel_produk():
-    """Satu baris per produk: ringkasan semua jenis kulit + info tambahan + gambar."""
+    """Ringkasan produk disusun per baris beserta informasi gambar."""
     rek = muat_csv("rekap_produk.csv")
     if rek.empty:
         return pd.DataFrame()
@@ -242,10 +238,10 @@ def tabel_produk():
         g["nama_produk"] = None
     if "image_url" not in g:
         g["image_url"] = None
-    # nama dari scraping dipakai kalau ada; kalau belum, pakai nama tampilan cadangan
+    # Nama hasil scraping diutamakan.
     belum = g["image_url"].isna() | g["nama_produk"].isna()
     g.loc[belum, "nama_produk"] = g.loc[belum, "product_slug"].apply(nama_rapi)
-    # penilaian per jenis kulit
+    # Penilaian dihitung per jenis kulit.
     per_kulit = {}
     for slug, s in rek[rek.jumlah_ulasan >= MIN_ULASAN].groupby("product_slug"):
         per_kulit[slug] = {r.skin_type: (r.persen_rekomendasi, r.rata_rating, r.jumlah_ulasan) for r in s.itertuples()}
@@ -255,7 +251,7 @@ def tabel_produk():
 
 
 def rekomendasi_untuk(kulit, n=3):
-    """Produk teratas untuk satu jenis kulit, maksimal satu per kategori supaya bervariasi."""
+    """Produk teratas dipilih maksimal satu untuk setiap kategori."""
     t = tabel_produk()
     if t.empty:
         return t
@@ -266,14 +262,14 @@ def rekomendasi_untuk(kulit, n=3):
     return t.groupby("kategori").head(1).head(n)
 
 
-# ------------------------------------------------------------------ potongan HTML
+# Potongan HTML
 WARNA_ILUS = {"facewash": ("#D7ECF7", "#4A90D9"), "toner": ("#F7D3E5", "#EC3B93"), "serum": ("#FBE3C4", "#B5701A"),
               "moisturizer": ("#DFF2E9", "#3BB08F"), "sunscreen": ("#FFF1C9", "#E0A100")}
 
 
 def ilustrasi(kategori, warna=None, tutup=None):
     warna, tutup = warna or WARNA_ILUS.get(kategori, ("#F7D3E5", "#EC3B93"))[0], tutup or WARNA_ILUS.get(kategori, ("#F7D3E5", "#EC3B93"))[1]
-    """Ilustrasi kemasan generik (tanpa logo) dipakai kalau gambar produk tidak tersedia."""
+    """Ilustrasi kemasan digunakan apabila gambar produk tidak tersedia."""
     bentuk = {
         "toner": '<rect x="21" y="6" width="18" height="12" rx="3" fill="{t}"/><path d="M19 18 h22 q5 3 5 10 v52 q0 5 -5 5 h-22 q-5 0 -5 -5 v-52 q0 -7 5 -10z" fill="{w}"/>',
         "serum": '<rect x="25" y="3" width="10" height="12" rx="5" fill="{t}"/><rect x="24" y="15" width="12" height="6" fill="{t}"/><rect x="18" y="21" width="24" height="62" rx="4" fill="{w}"/>',
@@ -286,12 +282,12 @@ def ilustrasi(kategori, warna=None, tutup=None):
            f'{isi}<rect x="22" y="48" width="16" height="2.4" rx="1" fill="#fff" opacity=".8"/>'
            f'<rect x="22" y="53" width="10" height="2" rx="1" fill="#fff" opacity=".6"/></svg>')
     import base64
-    # dikirim sebagai gambar data-URI, karena st.html menyaring tag <svg> langsung
+    # SVG dikirim sebagai data-URI karena tag <svg> disaring oleh st.html.
     return f'<img class="ilus" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}"/>'
 
 
 def foto_produk_html(row, kelas="foto"):
-    """<img> dari file lokal (kalau ada) atau URL hasil scraping; selain itu ilustrasi."""
+    """Gambar diambil dari file lokal, URL hasil scraping, atau ilustrasi."""
     file_g = row.get("file_gambar") if isinstance(row, dict) else getattr(row, "file_gambar", None)
     url = row.get("image_url") if isinstance(row, dict) else getattr(row, "image_url", None)
     kat = row.get("kategori") if isinstance(row, dict) else getattr(row, "kategori", "")
@@ -320,13 +316,40 @@ def angka(x, d=1):
     return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def muat_css():
+@st.cache_data(show_spinner=False)
+def _css(versi):
+    """Font disisipkan ke dalam CSS sebagai data-URI."""
+    import base64
     with open(os.path.join(ROOT, "gaya.css")) as f:
-        st.html(f"<style>{f.read()}</style>")
+        css = f.read()
+    for nama in re.findall(r"url\(font/([\w.-]+\.woff2)\)", css):
+        with open(os.path.join(ROOT, "font", nama), "rb") as f:
+            css = css.replace(f"url(font/{nama})", f"url(data:font/woff2;base64,{base64.b64encode(f.read()).decode()})")
+    return css
+
+
+def muat_css():
+    st.html(f"<style>{_css(os.path.getmtime(os.path.join(ROOT, 'gaya.css')))}</style>")
+
+
+def banner(judul, sub, slug_produk):
+    """Banner judul halaman ditampilkan bersama foto produk."""
+    t = muat_csv("daftar_produk.csv")
+    foto = ""
+    for slug in slug_produk:
+        r = t[t.product_slug == slug]
+        if not r.empty:
+            foto += foto_produk_html(r.iloc[0].to_dict(), "bf")
+    st.html(f'<div class="band muncul"><div class="band-isi"><div class="band-teks"><div class="hero-judul">{judul}</div>'
+            f'<div class="hero-sub">{sub}</div></div><div class="hero-foto">{foto}</div></div></div>')
 
 
 def catatan_kaki():
     info = muat_info()
-    st.html('<div class="kaki">DAVN Skin merupakan prototipe Final Project Text Mining yang menggunakan model Support Vector Machine (SVM) linear, '
-            f'dilatih berdasarkan {angka(info.get("jumlah_data_bersih", 0), 0)} ulasan produk dari Female Daily. '
-            'Proyek ini tidak berafiliasi dengan Female Daily. Informasi yang disajikan bukan merupakan saran dermatologis.</div>')
+    st.html('<div class="kaki"><div class="kaki-atas"><div><div class="logo">DAVN <span>Skin</span></div>'
+            '<div class="kaki-sub">Final Project Text Mining · Kelompok 7<br>Statistika ITS, 2026</div></div>'
+            f'<div class="kaki-kol"><b>Data</b><span>{angka(info.get("jumlah_data_bersih", 0), 0)} ulasan Female Daily</span>'
+            '<span>48 produk · 5 kategori</span><span>Desember 2026</span></div>'
+            f'<div class="kaki-kol"><b>Model</b><span>TF-IDF + SVM linear</span><span>F1-macro {angka(info.get("f1_macro", 0), 3)}</span></div>'
+            '<div class="kaki-kol"><b>Kode</b><a href="https://github.com/Violita-archive/DAVN-Skin" target="_blank">GitHub ↗</a></div></div>'
+            '<div class="kaki-bawah">Tidak berafiliasi dengan Female Daily. Hasil analisis bukan saran dermatologis.</div></div>')

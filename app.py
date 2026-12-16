@@ -1,9 +1,9 @@
-"""DAVN Skin: klasifikasi jenis kulit dari ulasan skincare Female Daily (prototipe FP Text Mining)."""
+"""Aplikasi DAVN Skin untuk klasifikasi jenis kulit dari ulasan Female Daily."""
 import streamlit as st
 
 st.set_page_config(page_title="DAVN Skin", layout="wide", initial_sidebar_state="collapsed")
 
-import inti  # noqa: E402  (setelah set_page_config)
+import inti  # noqa: E402
 
 inti.muat_css()
 
@@ -15,7 +15,7 @@ HALAMAN = [
 ]
 halaman = st.navigation(HALAMAN, position="hidden")
 
-# header: logo di kiri, menu di kanan
+# Header berisi logo dan menu halaman.
 with st.container(key="header"):
     kiri, kanan = st.columns([1, 3], vertical_alignment="center")
     kiri.html('<div class="logo">DAVN <span>Skin</span></div>')

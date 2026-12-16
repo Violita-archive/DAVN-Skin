@@ -1,4 +1,4 @@
-"""Halaman 2 · Rekomendasi: katalog produk bergaya kartu + jendela detail per produk (rekap data, bukan ML)."""
+"""Halaman Rekomendasi Produk: katalog produk dan detail rekap ulasan per jenis kulit."""
 import html
 
 import numpy as np
@@ -21,7 +21,7 @@ def orang(pk, k):
 
 
 def insight(pk, pilih):
-    """Satu-dua kalimat ringkas dari angka per jenis kulit (tanpa label teknis)."""
+    """Ringkasan ulasan disusun dari persentase rekomendasi per jenis kulit."""
     cukup = sorted([k for k in LABELS if k in pk and pk[k][2] >= inti.MIN_ULASAN], key=lambda k: (-pk[k][0], -pk[k][2]))
     if not cukup:
         return "Ulasan per jenis kulit untuk produk ini masih sedikit, jadi belum bisa dibandingkan."
@@ -53,7 +53,7 @@ def detail(slug, pilih):
             st.caption("Gambar: Female Daily")
     with kanan:
         st.html(f'<div class="kecil">{NAMA_KATEGORI.get(r["kategori"], r["kategori"])}</div>'
-                f'<div style="font-size:22px;font-weight:800;line-height:1.2">{html.escape(str(r["brand"]))}</div>'
+                f'<div style="font-size:22px;font-weight:600;line-height:1.2">{html.escape(str(r["brand"]))}</div>'
                 f'<div style="font-size:16px">{html.escape(str(r["nama_produk"]))}</div>'
                 f'<div class="rating"><span class="rb">{inti.angka(r["rata_rating"], 1)}</span><span>'
                 f'<span style="font-size:18px;letter-spacing:1px">{bintang(r["rata_rating"])}</span><br>'
@@ -75,7 +75,7 @@ def detail(slug, pilih):
                   f'<div class="t"><b style="width:{rec:.1f}%;background:{WARNA[k]}"></b></div>'
                   f'<div class="kecil">{orang(pk, k)} pengulas · rating {inti.angka(rt, 1)}</div></div>')
     st.html('<div class="subjudul">Persentase Rekomendasi Berdasarkan Jenis Kulit</div>'
-            '<div class="kecil" style="margin:-2px 0 8px">Persentase pengulas yang merekomendasikan produk ini pada setiap kelompok jenis kulit.</div>'
+            '<div style="margin-bottom:8px"></div>'
             f'<div class="cocok-grid">{kotak}</div>')
 
     if isinstance(r.get("kata_khas"), str) and r["kata_khas"]:
@@ -87,9 +87,9 @@ def detail(slug, pilih):
                 f'Kelompok usia pengulas terbanyak adalah {html.escape(usia)} tahun.</div>')
 
 
-# ------------------------------------------------------------------ halaman
-st.html('<div class="muncul"><div class="hero-judul">Rekomendasi Produk Skincare</div>'
-        '<div class="hero-sub">Temukan produk berdasarkan ulasan dan pengalaman pengguna Female Daily.</div></div>')
+# Halaman
+inti.banner("Rekomendasi Produk Skincare", "Produk pilihan pengguna Female Daily, dikelompokkan menurut jenis kulit.",
+            ["gokujyun-ultimate-moisturizing-lotion-2", "avoskin-miraculous-refining-toner-1", "pyunkang-yul-essence-toner", "aha-bha-clarifying-treatment-toner"])
 
 t = inti.tabel_produk()
 if t.empty:
@@ -107,7 +107,7 @@ kat = st.segmented_control("Kategori Produk", list(NAMA_KATEGORI), format_func=N
 c2, c3 = st.columns([3.2, 1])
 with c2:
     kulit = st.segmented_control("Jenis Kulit", ["Semua"] + LABELS, key="rk_kulit",
-                                 format_func=lambda k: k if k == "Semua" else f"{IKON[k]} {NAMA_KULIT[k]}") or "Semua"
+                                 format_func=lambda k: k if k == "Semua" else NAMA_KULIT[k]) or "Semua"
 with c3:
     urutan = st.selectbox("Urutkan berdasarkan", ["Persentase Rekomendasi", "Rating", "Jumlah Ulasan"])
 
@@ -129,7 +129,7 @@ baris = list(d.to_dict("records"))
 for i in range(0, len(baris), 4):
     kolom = st.columns(4)
     for col, r in zip(kolom, baris[i:i + 4]):
-        with col.container(border=True):
+        with col.container(border=True, key=f"kartu_{r['product_slug']}"):
             if np.isnan(r["rec"]):
                 angka = f'<div class="p-angka"><span>Ulasan dari pengulas berjenis kulit {NAMA_ID[kulit]} belum cukup</span></div>'
             else:
@@ -137,10 +137,10 @@ for i in range(0, len(baris), 4):
                          f'<span>· {inti.angka(r["rec"], 0)}% merekomendasikan · {int(r["n"])} ulasan</span></div>')
             st.html(f'{inti.foto_produk_html(r)}<div class="p-brand">{html.escape(str(r["brand"]))}</div>'
                     f'<div class="p-nama">{html.escape(str(r["nama_produk"]))}</div>{angka}')
-            if st.button("Lihat Detail Produk", key=f"detail_{r['product_slug']}", use_container_width=True):
+            if st.button("Lihat detail →", key=f"detail_{r['product_slug']}", type="tertiary"):
                 detail(r["product_slug"], kulit)
 
-st.html(f'<div class="kartu" style="margin-top:18px"><div style="font-weight:700;margin-bottom:4px">Tentang Data</div>'
+st.html(f'<div class="kartu" style="margin-top:18px"><div style="font-weight:600;margin-bottom:4px">Tentang Data</div>'
         f'<p class="kecil" style="margin:0 0 6px;font-size:13.5px">Rekomendasi produk disusun berdasarkan analisis terhadap '
         f'{inti.angka(INFO.get("jumlah_data_bersih", 0), 0)} ulasan dari {INFO.get("jumlah_produk", 48)} produk yang tersedia di Female Daily '
         '(Desember 2026), dengan rata-rata sekitar 200 ulasan per produk.</p>'

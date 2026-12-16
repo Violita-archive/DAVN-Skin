@@ -1,4 +1,4 @@
-"""Halaman 1 · Tebak Kulit: kuis (skor aturan wash-and-wait) + cerita (model ML) + rekomendasi singkat."""
+"""Halaman Analisis Ulasan: kuis wash-and-wait, analisis cerita dengan model SVM, dan rekomendasi produk."""
 import html
 
 import streamlit as st
@@ -6,7 +6,7 @@ import streamlit as st
 import inti
 from inti import IKON, LABELS, WARNA, WARNA_TEKS
 
-# Draf kalimat untuk jalur "sudah tahu jenis kulit". Silakan diubah bersama kelompok.
+# Kalimat untuk pengguna yang sudah mengetahui jenis kulitnya.
 TEKS_SAMA = ("Ceritamu sesuai dengan jenis kulit yang kamu pilih. Cara kamu bercerita mirip dengan ulasan "
              "pengguna berkulit <b>{kulit}</b> di Female Daily.")
 TEKS_BEDA = ("Berdasarkan ceritamu, hasil analisis lebih mendekati jenis kulit <b>{model}</b>. "
@@ -40,13 +40,13 @@ def ulang():
     st.session_state.hasil = None
 
 
-# ------------------------------------------------------------------ formulir
+# Formulir
 def formulir():
+    inti.banner("Mari kenali kondisi kulitmu.",
+                "Kenali karakteristik kulitmu melalui beberapa pertanyaan berdasarkan pengalaman pengguna Female Daily.",
+                ["the-ordinary-niacinamide-10-zinc-1", "perfect-whip-1", "x-advanced-snail-96-mucin-power-essence", "uv-aqua-rich-watery-essence-1"])
     _, tengah, _ = st.columns([1, 5, 1])
     with tengah:
-        st.html('<div class="muncul"><div class="hero-judul">Kenali jenis kulitmu lebih dekat.</div>'
-                '<div class="hero-sub">Jawab beberapa pertanyaan tentang kulitmu dan ceritakan pengalamanmu menggunakan skincare. '
-                'Kami akan membantu menganalisisnya.</div><span class="estimasi">Estimasi pengisian: 1 menit</span></div>')
 
         st.html('<div class="qjudul"><span class="qnum">0</span>Apakah kamu sudah mengetahui jenis kulitmu?</div>')
         q0 = st.segmented_control("Apakah kamu sudah mengetahui jenis kulitmu?", ["Belum tahu pasti", "Sudah tahu"],
@@ -54,34 +54,30 @@ def formulir():
 
         if q0 == "Sudah tahu":
             st.selectbox("Jenis kulitmu", LABELS, index=None, placeholder="Pilih jenis kulitmu",
-                         key="pilihan", format_func=lambda k: f"{IKON[k]} {k}")
+                         key="pilihan", format_func=lambda k: k)
         else:
             k1, k2 = st.columns(2)
             with k1:
-                st.html('<div class="qjudul"><span class="qnum">1</span>Setelah mencuci wajah dan tidak menggunakan skincare, bagaimana kondisi kulitmu?</div>'
-                        '<div class="qwhy">Mengenali kondisi dasar kulit sebelum dipengaruhi produk skincare.</div>')
+                st.html('<div class="qjudul"><span class="qnum">1</span>Setelah mencuci wajah dan tidak menggunakan skincare, bagaimana kondisi kulitmu?</div>')
                 st.radio("Q1", list(inti.Q1), index=None, key="q1", label_visibility="collapsed")
             with k2:
-                st.html('<div class="qjudul"><span class="qnum">2</span>Menjelang sore, bagaimana kondisi minyak di wajahmu?</div>'
-                        '<div class="qwhy">Membantu mengenali pola produksi minyak pada wajah.</div>')
+                st.html('<div class="qjudul"><span class="qnum">2</span>Menjelang sore, bagaimana kondisi minyak di wajahmu?</div>')
                 st.radio("Q2", list(inti.Q2), index=None, key="q2", label_visibility="collapsed")
             st.html('<div class="qjudul"><span class="qnum">3</span>Apa saja masalah kulit yang sering kamu alami?</div>'
-                    '<div class="qwhy">Pilih semua yang sesuai dengan kondisi kulitmu.</div>')
+                    '<div class="qwhy">Boleh lebih dari satu.</div>')
             st.pills("Q3", list(inti.Q3), selection_mode="multi", key="q3", label_visibility="collapsed")
             st.text_input("Lainnya", key="q3lain", placeholder="Lainnya? Tulis di sini",
                           label_visibility="collapsed")
 
-        st.html('<div class="qjudul"><span class="qnum">4</span>Bagaimana pengalamanmu saat menggunakan skincare?</div>'
-                '<div class="qwhy">Ceritakan perubahan atau reaksi yang kamu rasakan pada kulit setelah menggunakan produk skincare.</div>')
+        st.html('<div class="qjudul"><span class="qnum">4</span>Bagaimana pengalamanmu saat menggunakan skincare?</div>')
         st.text_area("Cerita", key="q4", height=110, label_visibility="collapsed",
                      placeholder="Contoh: Kulit terasa lebih lembap, tetapi area hidung masih berminyak dan terkadang muncul jerawat kecil.")
-        st.html('<div class="catatan">Jawabanmu akan digunakan dalam analisis.</div>')
         c = st.columns([1.1, 1, 1, 1])
         c[0].caption("Belum ada ide? Coba contoh:")
         for kolom, (judul, teks) in zip(c[1:], CONTOH_CERITA.items()):
             kolom.button(judul, on_click=isi_contoh, args=(teks,), use_container_width=True, key=f"contoh_{judul}")
 
-        if st.button("Analisis Jenis Kulitku ✨", type="primary", use_container_width=True):
+        if st.button("Analisis jenis kulitku", type="primary", use_container_width=True):
             proses()
 
 
@@ -116,7 +112,7 @@ def proses():
     st.rerun()
 
 
-# ------------------------------------------------------------------ hasil
+# Hasil
 def kartu_model(h, kelas_anim):
     m = h["model"]
     if m["ragu"]:
@@ -133,7 +129,7 @@ def kartu_model(h, kelas_anim):
                     + ("Oily dan Combination memang paling sering tertukar." if {m["teratas"], m["kedua"]} == {"Oily", "Combination"}
                        else "Coba ceritakan kondisi kulitmu dengan lebih spesifik.") + "</div>")
     if h.get("aturan"):
-        catatan += f'<div class="info-ok">💬 Kamu menyebut kulitmu <b>{h["aturan"]}</b>. Analisis tetap mempertimbangkan seluruh ceritamu, bukan hanya satu kata.</div>'
+        catatan += f'<div class="info-ok">Kamu menyebut kulitmu <b>{h["aturan"]}</b>. Analisis tetap mempertimbangkan seluruh ceritamu, bukan hanya satu kata.</div>'
     st.html(f'<div class="kartu meluncur {kelas_anim}"><span class="label-sumber ls-ml">BERDASARKAN CERITAMU</span>'
             f'<div class="hasil-besar">{judul}</div><div class="kecil" style="margin-bottom:6px">skor klasifikasi relatif</div>{bars}{catatan}</div>')
 
@@ -149,7 +145,7 @@ def kartu_rekomendasi(kulit, kelas_anim):
                 f'<b>{html.escape(str(r["brand"]))}</b><span class="nm">{html.escape(str(r["nama_produk"]))}</span>'
                 f'<span class="persen">{inti.angka(r["rec_k"], 0)}%</span> <span class="kecil">merekomendasikan · {int(r["n_k"])} ulasan</span></div></div>')
     st.html(f'<div class="kartu meluncur {kelas_anim}"><span class="label-sumber ls-data">PILIHAN PENGULAS</span>'
-            f'<div style="font-weight:700;margin-bottom:8px">Produk favorit pengulas berkulit {kulit}</div>'
+            f'<div style="font-weight:600;margin-bottom:8px">Produk favorit pengulas berkulit {kulit}</div>'
             f'<div style="display:flex;gap:10px">{isi}</div></div>')
     if st.button(f"Lihat semua produk untuk kulit {kulit} →", use_container_width=True):
         st.session_state.filter_kulit = kulit
@@ -157,10 +153,11 @@ def kartu_rekomendasi(kulit, kelas_anim):
 
 
 def tampil_hasil(h):
+    st.html('<div style="height:34px"></div>')
     kiri, kanan = st.columns([1, 2], gap="large")
     j = h["jawaban"]
     with kiri:
-        st.html('<div style="font-weight:700;font-size:16px;margin-bottom:8px">Jawabanmu</div>')
+        st.html('<div style="font-weight:600;font-size:16px;margin-bottom:8px">Jawabanmu</div>')
         ringkas = ""
         if h["jalur"] == "tahu":
             ringkas += f'<div class="jwb"><span class="qnum">0</span>Jenis kulitku: <b>{h["pilihan"]}</b></div>'
@@ -177,18 +174,17 @@ def tampil_hasil(h):
                         'Makin gelap warnanya, makin besar pengaruhnya.</div>')
         st.html(ringkas)
         b1, b2 = st.columns(2)
-        b1.button("✎ Ubah jawaban", on_click=ubah_jawaban, use_container_width=True)
-        b2.button("↺ Mulai lagi", on_click=ulang, use_container_width=True)
+        b1.button("Ubah jawaban", on_click=ubah_jawaban, use_container_width=True)
+        b2.button("Mulai lagi", on_click=ulang, use_container_width=True)
 
     with kanan:
-        st.html('<div style="font-weight:700;font-size:16px">Hasil analisis</div>'
-                '<div class="kecil" style="margin-bottom:10px">Berikut hasil analisis berdasarkan informasi yang kamu berikan.</div>')
+        st.html('<div style="font-weight:600;font-size:16px;margin-bottom:10px">Hasil analisis</div>')
         if h["jalur"] == "kuis":
             poin, juara = h["poin"], h["juara"]
             total = 5 if j.get("q3") else 4
             judul = " <small>atau</small> ".join(f'<span style="color:{WARNA_TEKS[k]}">{IKON[k]} {k}</span>' for k in juara)
             bars = "".join(inti.bar(k, poin[k], total, WARNA[k], f"{poin[k]} poin") for k in sorted(LABELS, key=lambda k: -poin[k]))
-            sens = '<div class="info-ok">🌿 Kamu memilih kemerahan atau terasa perih, jadi kulitmu cenderung <b>sensitif</b>. Pilih produk yang lembut dan bebas pewangi.</div>' if h["sensitif"] else ""
+            sens = '<div class="info-ok">Kamu memilih kemerahan atau terasa perih, jadi kulitmu cenderung <b>sensitif</b>. Pilih produk yang lembut dan bebas pewangi.</div>' if h["sensitif"] else ""
             st.html(f'<div class="kartu meluncur d1"><span class="label-sumber ls-aturan">BERDASARKAN JAWABAN KUIS</span>'
                     f'<div class="hasil-besar">{judul}</div><div class="kecil" style="margin-bottom:6px">'
                     f'{poin[juara[0]]} dari {total} poin · dihitung dengan metode <i>wash-and-wait</i></div>{bars}{sens}</div>')
@@ -210,7 +206,7 @@ def tampil_hasil(h):
             kartu_rekomendasi(k, "d4")
 
 
-# ------------------------------------------------------------------ jalankan
+# Eksekusi halaman
 if "hasil" not in st.session_state:
     st.session_state.hasil = None
 if st.session_state.get("q0") is None:

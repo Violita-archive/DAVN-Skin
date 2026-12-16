@@ -1,4 +1,4 @@
-"""Halaman 3 · Upload: tebak jenis kulit untuk banyak ulasan sekaligus dari file CSV (model ML)."""
+"""Halaman Unggah Data: klasifikasi jenis kulit untuk banyak ulasan dari file CSV."""
 import html
 import io
 import os
@@ -13,34 +13,24 @@ from inti import LABELS, WARNA
 INFO = inti.muat_info()
 
 def _img(svg):
-    """st.html membuang tag <svg>, jadi ikon dikirim sebagai gambar data-URI."""
+    """Ikon SVG dikirim sebagai data-URI."""
     import base64
     lebar = svg.split('width="')[1].split('"')[0]
     svg = svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
     return f'<img alt="" width="{lebar}" height="{lebar}" src="data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()}">'
 
 
-IKON_TABEL = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#EC3B93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>')
-IKON_BACA = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#EC3B93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></svg>')
-IKON_GRAFIK = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#EC3B93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16l4-5 3 3 5-7"/></svg>')
-IKON_AWAN = _img('<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#EC3B93" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>')
+IKON_TABEL = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#E0A3BB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>')
+IKON_BACA = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#E0A3BB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 10h8M8 14h5"/></svg>')
+IKON_GRAFIK = _img('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#E0A3BB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M7 16l4-5 3 3 5-7"/></svg>')
+IKON_AWAN = _img('<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#E0A3BB" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5"/><path d="M12 12v8M9 15l3-3 3 3"/></svg>')
 
-st.html('<div class="muncul"><div class="hero-judul">Analisis Ulasan</div>'
-        '<div class="hero-sub">Unggah file ulasan produk untuk mendapatkan hasil klasifikasi jenis kulit secara otomatis. '
-        'Lihat ringkasan data dan hasil analisis dalam satu halaman.</div></div>')
-
-k = st.columns(3)
-for col, (ikon, judul, sub) in zip(k, [(IKON_TABEL, "Unggah File CSV", "Pilih file berisi ulasan produk"),
-                                        (IKON_BACA, "Pemrosesan Teks", "Sistem memproses teks ulasan"),
-                                        (IKON_GRAFIK, "Hasil Analisis", "Lihat ringkasan dan hasil klasifikasi")]):
-    col.html(f'<div class="langkah3"><div class="no">{ikon}</div><b>{judul}</b><span class="kecil">{sub}</span></div>')
+inti.banner("Analisis Ulasan", "Unggah file CSV berisi ulasan, lalu lihat jenis kulit penulisnya satu per satu.",
+            ["gentle-skin-cleanser-5", "skin-conditioner-90", "green-tea-seed-serum", "uv-moisture-milk"])
 
 st.html(f'<div class="zona-judul">{IKON_AWAN}<b>Unggah File Ulasan</b>'
-        '<span class="kecil">Pilih file CSV berisi ulasan produk yang ingin dianalisis.</span>'
         '<span class="chip-format">Format file: CSV</span></div>')
 berkas = st.file_uploader("Unggah File Ulasan", type=["csv"], label_visibility="collapsed")
-st.html('<div class="kecil" style="text-align:center;margin-top:-6px">Jika file memiliki kolom jenis kulit '
-        '(Oily, Dry, Normal, atau Combination), label tersebut akan digunakan sebagai pembanding untuk mengevaluasi hasil klasifikasi model.</div>')
 
 with st.expander("Panduan Format CSV", expanded=True):
     fa, fb = st.columns([1, 1.2])
@@ -64,7 +54,7 @@ contoh_path = os.path.join(inti.OUT, "contoh_ulasan.csv")
 with st.container(border=True):
     st.html('<div style="text-align:center"><b style="font-size:16px">Belum memiliki file ulasan?</b>'
             '<div class="kecil">Kamu dapat mencoba fitur analisis menggunakan dataset contoh yang telah disediakan.</div>'
-            '<div style="font-size:28px;font-weight:800;margin-top:10px;line-height:1.2">2.060 ulasan</div>'
+            '<div style="font-size:28px;font-weight:600;margin-top:10px;line-height:1.2">2.060 ulasan</div>'
             '<div class="kecil">Jumlah ulasan dalam dataset contoh.</div></div>')
     _, tengah, _ = st.columns([1, 1.4, 1])
     with tengah:
@@ -102,7 +92,7 @@ if df.empty:
     st.error("File tidak berisi data ulasan. Pastikan file memiliki minimal satu baris ulasan di bawah nama kolom.")
     st.stop()
 
-# label jenis kulit tidak peka huruf besar/kecil ("oily" → "Oily")
+# Label jenis kulit diseragamkan tanpa memperhatikan huruf kapital.
 PETA_LABEL = {k.lower(): k for k in LABELS}
 for c in df.columns:
     if df[c].dtype == object or pd.api.types.is_string_dtype(df[c]):
@@ -110,7 +100,7 @@ for c in df.columns:
         if rapi.notna().mean() > 0.9:
             df[c] = rapi.fillna(df[c])
 
-# deteksi kolom teks (paling panjang rata-ratanya) dan kolom label (isinya jenis kulit)
+# Kolom ulasan dan kolom label dideteksi secara otomatis.
 kolom_obj = [c for c in df.columns if pd.api.types.is_string_dtype(df[c]) or df[c].dtype == object]
 if not kolom_obj:
     st.error("Kolom berisi teks ulasan tidak ditemukan. Pastikan file memiliki kolom ulasan.")
@@ -127,8 +117,8 @@ if st.session_state.get("up_kunci") != kunci:
         st.session_state.up_kunci = kunci
 hasil = pd.concat([df.reset_index(drop=True), st.session_state.up_hasil], axis=1)
 
-# ------------------------------------------------------------------ ringkasan
-st.html(f'<div style="display:flex;align-items:center;margin:8px 0"><div style="font-weight:800;font-size:18px;flex:1">'
+# Ringkasan
+st.html(f'<div style="display:flex;align-items:center;margin:8px 0"><div style="font-weight:600;font-size:18px;flex:1">'
         f'{html.escape(nama)} · {inti.angka(len(df), 0)} ulasan</div></div>')
 c1, c2 = st.columns([1.6, 1])
 hit = hasil.tebakan.value_counts().reindex(LABELS, fill_value=0)
@@ -154,11 +144,11 @@ if kolom_label:
     acc_y = accuracy_score(hasil.loc[~hasil.ragu & ok, kolom_label], hasil.loc[~hasil.ragu & ok, "tebakan"]) if (~hasil.ragu & ok).any() else 0
     keterangan = f" Di file ini, hasil analisis sesuai label pada {inti.angka(100 * acc_r, 0)}% ulasan yang belum pasti dan {inti.angka(100 * acc_y, 0)}% ulasan lainnya."
 st.html(f'<div class="kartu" style="background:rgba(242,163,58,.08);border-color:rgba(242,163,58,.3);display:flex;gap:16px;align-items:center">'
-        f'<div style="font-size:30px;font-weight:800;color:#F5B04F;flex:none">{inti.angka(n_ragu, 0)}</div>'
+        f'<div style="font-size:30px;font-weight:600;color:#F5B04F;flex:none">{inti.angka(n_ragu, 0)}</div>'
         f'<div style="font-size:13.5px">ulasan ({inti.angka(100 * n_ragu / len(hasil), 0)}%) ditandai <b>⚠ belum pasti</b> karena skor dua jenis kulit teratas '
         f'hanya berselisih kurang dari {int(100 * INFO.get("batas_ragu", 0.03))} poin.{keterangan} Tanda ini membantu menentukan ulasan yang perlu dicek ulang.</div></div>')
 
-# ------------------------------------------------------------------ tabel
+# Tabel
 pilihan = ["Semua", "Belum pasti"] + (["Tidak sesuai label"] if kolom_label else [])
 saring = st.segmented_control("Tampilkan", pilihan, default="Semua") or "Semua"
 tampil = hasil
